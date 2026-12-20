@@ -4,7 +4,7 @@
 
 ![Version](https://img.shields.io/badge/version-1.4.2-ff4d12.svg)
 ![Claude](https://img.shields.io/badge/Claude-Skill-orange.svg)
-![License](https://img.shields.io/badge/license-MIT-green.svg)
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
 
 **演讲锻造系统 | Forge the talk, don't pile up slides**
 
@@ -311,7 +311,11 @@ HeiGe-PPT/
 
 ## 许可证 License
 
-MIT License，详见 [LICENSE](LICENSE) 文件。
+本项目的原创部分采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)。该许可不向 Anthropic 及第 2 条列明的其他主体授权。此前按 MIT 发布的版本仍适用 MIT，第三方内容保留原许可。
+
+Original work is available under [MIT + NO CLAUDE (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and the other parties defined there. Earlier MIT versions and third-party materials retain their original licenses.
+
+旧版演示页面及其截图中的 MIT 标注对应制作演示时的版本。
 
 ---
 
@@ -334,4 +338,4 @@ Made by Blake 黑哥
 
 ## 更多开源工具
 
-本项目属于问问黑哥的开源武器库。全部开源项目的清单、用途和协议,见 [heigeai.com/opensource](https://www.heigeai.com/opensource/)。
+问问黑哥的其他项目、用途和许可说明,见 [heigeai.com/opensource](https://www.heigeai.com/opensource/)。

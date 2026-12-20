@@ -11,7 +11,7 @@ description: >
   需要给客户一份能在 PowerPoint / WPS 里直接改的 .pptx 时，用内置的 html2pptx 转换器把同一份 HTML 设计源转成可编辑 PPTX，一份设计两种格式，不用做两遍。
   注意：本 skill 负责"从零设计有气场的演示 deck"；如果是做单张落地页/网页界面，那是 heige-ui 的活；
   如果是把现成文档转成静态展示长页，那是 html-beautifier 的活。
-license: MIT
+license: LicenseRef-MITNC-1.0
 metadata:
   author: Blake 黑哥
   version: "1.5.5"
