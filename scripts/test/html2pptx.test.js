@@ -263,3 +263,19 @@ test("the editable layer saves and restores a deck with more than 5 MiB of embed
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("a Playwright cache with only a headless shell works without a system browser", (t) => {
+  const cache = fs.mkdtempSync(path.join(os.tmpdir(), "heige-ppt-cache-"));
+  const previous = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  t.after(() => {
+    if (previous === undefined) delete process.env.PLAYWRIGHT_BROWSERS_PATH;
+    else process.env.PLAYWRIGHT_BROWSERS_PATH = previous;
+    fs.rmSync(cache, { recursive: true, force: true });
+  });
+  process.env.PLAYWRIGHT_BROWSERS_PATH = cache;
+  const executable = path.join(cache, "chromium_headless_shell-1234",
+    "chrome-headless-shell-mac-arm64", "chrome-headless-shell");
+  fs.mkdirSync(path.dirname(executable), { recursive: true });
+  fs.writeFileSync(executable, "fixture");
+  assert.equal(findBrowser(null), executable);
+});

@@ -63,6 +63,7 @@
   var css = document.createElement('style'); css.className = 'he-style';
   css.textContent =
     '.he-toolbar{position:fixed;right:16px;bottom:56px;z-index:99999;display:flex;gap:6px;align-items:center;'+
+    'max-width:calc(100vw - 32px);flex-wrap:wrap;justify-content:flex-end;'+
     'font-family:"Space Mono",ui-monospace,monospace;font-size:12px}'+
     '.he-toolbar button{font:inherit;cursor:pointer;border:1px solid #2a2a31;background:#111114;color:#f3f1ec;'+
     'padding:7px 11px;border-radius:4px;letter-spacing:.02em;line-height:1;transition:background .15s}'+

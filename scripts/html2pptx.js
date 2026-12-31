@@ -55,7 +55,12 @@ function findBrowser(chromium) {
       for (const sub of ["chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
                           "chrome-mac/Chromium.app/Contents/MacOS/Chromium",
                           "chrome-mac-x64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing",
-                          "chrome-linux/chrome", "chrome-win/chrome.exe"]) {
+                          "chrome-linux/chrome", "chrome-linux64/chrome", "chrome-win/chrome.exe", "chrome-win64/chrome.exe",
+                          "chrome-headless-shell-mac-arm64/chrome-headless-shell",
+                          "chrome-headless-shell-mac-x64/chrome-headless-shell",
+                          "chrome-headless-shell-linux64/chrome-headless-shell",
+                          "chrome-headless-shell-win64/chrome-headless-shell.exe",
+                          "chrome-mac/headless_shell", "chrome-linux/headless_shell", "chrome-win/headless_shell.exe"]) {
         cands.push(path.join(pwRoot, dir, sub));
       }
     }

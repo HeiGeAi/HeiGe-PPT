@@ -18,6 +18,7 @@
  */
 
 import { spawn } from 'node:child_process';
+import { testProfile } from './browser-profile.mjs';
 import { createServer } from 'node:http';
 import { readFileSync, existsSync } from 'node:fs';
 import { dirname, resolve, extname, basename } from 'node:path';
@@ -117,7 +118,7 @@ async function step(name, fn) {
 const debugPort = 9400 + Math.floor(Math.random() * 300);
 const proc = spawn(chrome, [
   '--headless=new', `--remote-debugging-port=${debugPort}`,
-  `--user-data-dir=/tmp/heige-presenter-e2e-${debugPort}`,
+  `--user-data-dir=${testProfile()}`,
   '--disable-popup-blocking', '--no-first-run', '--no-default-browser-check',
   '--disable-gpu', '--disable-dev-shm-usage', '--window-size=1440,900',
   ...(noSandbox ? ['--no-sandbox'] : []),

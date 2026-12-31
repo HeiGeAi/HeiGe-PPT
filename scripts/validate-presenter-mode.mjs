@@ -16,6 +16,7 @@
  * 事实来源：assets/presenter-layer.html（成品片段）。检查项里的字符串全部先在成品里 grep 验证过，
  * 成品改了这里要跟着改，否则会出现「层没坏、校验器说坏」的假报。
  */
+import { scanDeck } from './deck-sections.mjs';
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 
@@ -90,14 +91,6 @@ const describeType = (value) => {
 };
 
 // ---------- 小工具 ----------
-function readAttr(tag, name) {
-  const pattern = new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i");
-  const match = pattern.exec(tag);
-  if (!match) return "";
-  const value = match[1] !== undefined ? match[1] : match[2] !== undefined ? match[2] : match[3];
-  return (value || "").trim();
-}
-
 // 从 from 之后找第一个 {，按花括号配平取出整块内容（不含最外层花括号）。
 function readBraceBlock(text, from) {
   const open = text.indexOf("{", from);
@@ -122,24 +115,16 @@ function functionBody(name) {
 }
 
 // ---------- A 组：页面契约 ----------
-const slideTags = [];
-const sectionPattern = /<section\b[^>]*>/gi;
-let sectionMatch = sectionPattern.exec(source);
-while (sectionMatch) {
-  const tag = sectionMatch[0];
-  const className = readAttr(tag, "class");
-  if (className && className.split(/\s+/).includes("slide")) {
-    // 注入器写坏引号时，属性文本会混进 class 值里，浏览器因此认不出 data-slide-id。
-    if (className.includes("=")) {
-      warn(`第 ${slideTags.length + 1} 页的 <section> 标签写法有问题：class 值里混进了属性文本（${className}），浏览器读不到 data-slide-id，建议重跑注入器。`);
-    }
-    slideTags.push(tag);
+const deck = scanDeck(html);
+const slideTags = deck.slides;
+slideTags.forEach(({ attrs }, index) => {
+  const className = attrs.get("class");
+  if (className.includes("=")) {
+    warn(`第 ${index + 1} 页的 <section> 标签写法有问题：class 值里混进了属性文本（${className}），浏览器读不到 data-slide-id，建议重跑注入器。`);
   }
-  sectionMatch = sectionPattern.exec(source);
-}
-
-const slideIds = slideTags.map((tag) => readAttr(tag, "data-slide-id"));
-const slideTitles = slideTags.map((tag) => readAttr(tag, "data-title"));
+});
+const slideIds = slideTags.map(({ attrs }) => attrs.get("data-slide-id") || "");
+const slideTitles = slideTags.map(({ attrs }) => attrs.get("data-title") || "");
 
 if (!slideTags.length) {
   error('这份 HTML 里没有 .slide 页面：演讲者层只认 <section class="slide">，先确认 deck 结构再校验。');
@@ -238,7 +223,7 @@ function scanArrayEnd(text, start) {
   return -1;
 }
 
-function extractArraySource() {
+function extractArraySource(source) {
   for (const marker of ARRAY_MARKERS) {
     marker.lastIndex = 0;
     let match = marker.exec(source);
@@ -257,7 +242,8 @@ function extractArraySource() {
   return null;
 }
 
-const foundNotes = extractArraySource();
+const scriptSource = deck.scripts.join("\n");
+const foundNotes = extractArraySource(scriptSource);
 let notes = [];
 let notesParsed = false;
 
@@ -358,8 +344,8 @@ if (notesParsed) {
   });
 
   // 成品运行时读的是 window.__HE_SPEAKER_NOTES__，顶层 const 不会挂到 window 上。
-  const constOnly = /(?:const|let|var)\s+SPEAKER_NOTES\s*=\s*\[/.test(source);
-  const windowAssignment = /(?:window\.|globalThis\.)?__HE_SPEAKER_NOTES__\s*=(?!=)/.test(source);
+  const constOnly = /(?:const|let|var)\s+SPEAKER_NOTES\s*=\s*\[/.test(scriptSource);
+  const windowAssignment = /(?:window\.|globalThis\.)?__HE_SPEAKER_NOTES__\s*=(?!=)/.test(scriptSource);
   if (constOnly && !windowAssignment) {
     warn("备注写成了 const SPEAKER_NOTES，但演讲者层读的是 window.__HE_SPEAKER_NOTES__，const 不会挂到 window 上，演讲时备注会是空的。补一行 window.__HE_SPEAKER_NOTES__ = SPEAKER_NOTES; 即可。");
   }

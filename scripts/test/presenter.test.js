@@ -2,17 +2,15 @@
  * 演讲者层注入器的回归测试。
  * 只测注入器与产物的结构，不启动浏览器（浏览器实测看 references/presenter-mode.md 的清单）。
  */
-import { test } from 'node:test';
-import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, copyFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join, dirname, resolve } from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { execFileSync, spawnSync } = require('node:child_process');
+const { mkdtempSync, readFileSync, writeFileSync, copyFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join, resolve } = require('node:path');
+const vm = require('node:vm');
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const ROOT = resolve(HERE, '..');
+const ROOT = resolve(__dirname, '..');
 const INJECT = resolve(ROOT, 'inject-presenter.mjs');
 const FIXTURE = resolve(ROOT, '../examples/darktech-keynote.html');
 
@@ -102,4 +100,71 @@ test('非 deck 的 HTML 会被拒绝，退出码 1', () => {
     code = error.status;
   }
   assert.equal(code, 1, '应该以退出码 1 拒绝');
+});
+
+test('注入和校验只统计真实页面，保留已有的不同引号和属性顺序', () => {
+  const file = freshCopy();
+  const decoys = [
+    '<!-- <section class="slide"><h1>注释页</h1></section> -->',
+    '<section class="slide-nav">导航</section>',
+    '<section data-class="slide">其他属性</section>',
+    '<div title=\'<section class="slide">\'>说明</div>',
+    '<script>const sample = \'<section class="slide">模板</section>\';</script>',
+    '<template><section class="slide">备用</section></template>',
+    '<style>div::after {content: \'<section class="slide">\';}</style>',
+  ];
+  const first = "<SECTION data-x='a > b' CLASS = 'lead slide' data-slide-id='intro' data-title='保留标题'>";
+  const source = ['<html><body>', ...decoys, first, '<h1>第一页</h1></SECTION>',
+    '<section class=slide><!-- <h1>旧标题</h1> --><h2>第二页</h2></section>',
+    '<section class="slide active"><h1>第三页</h1></section>', '</body></html>'].join('\n');
+  writeFileSync(file, source);
+  assert.match(runInject(file, ['--dry-run']), /页数：3/);
+  assert.equal(readFileSync(file, 'utf8'), source);
+  runInject(file);
+  const once = readFileSync(file, 'utf8');
+  for (const item of [...decoys, first]) assert.ok(once.includes(item), item);
+  const notes = once.match(/const SPEAKER_NOTES = (\[[\s\S]*?\n  \]);/);
+  assert.ok(notes);
+  const rows = vm.runInNewContext(`(${notes[1]})`, Object.create(null), { timeout: 1000 });
+  assert.deepEqual(Array.from(rows, row => [row.id, row.title]),
+    [['intro', '保留标题'], ['slide-02', '第二页'], ['slide-03', '第三页']]);
+  runInject(file);
+  assert.equal(readFileSync(file, 'utf8'), once);
+  const checked = spawnSync(process.execPath, [join(ROOT, 'validate-presenter-mode.mjs'), file, '--strict'],
+    { encoding: 'utf8' });
+  assert.match(checked.stdout, /3 页 \/ 3 条备注/);
+  assert.doesNotMatch(checked.stdout + checked.stderr, /缺 data-slide-id|条数对不上/);
+});
+
+test('注释里的结束标签和旧备注不改变注入位置', () => {
+  const file = freshCopy();
+  const comment = '<!-- const SPEAKER_NOTES = []; </body> -->';
+  writeFileSync(file, '<html><body>' + comment + "<section class='slide'><h2>标题</h2></section></body></html>");
+  assert.match(runInject(file), /页数：1/);
+  const html = readFileSync(file, 'utf8');
+  assert.ok(html.includes(comment));
+  assert.ok(html.lastIndexOf('const SPEAKER_NOTES') > html.indexOf('</section>'));
+  assert.ok(html.indexOf('id="he-presenter-style"') > html.indexOf('</section>'));
+});
+
+test('没有真实页面时拒绝改写源文件', () => {
+  const file = freshCopy();
+  const source = '<body><!-- <section class="slide"></section> --><section class="slide-nav"></section></body>';
+  writeFileSync(file, source);
+  const result = spawnSync(process.execPath, [INJECT, file]);
+  assert.equal(result.status, 1);
+  assert.equal(readFileSync(file, 'utf8'), source);
+});
+
+test('页内模板里的标题和备注不参与当前页面的提取', () => {
+  const file = freshCopy();
+  const inert = '<template><h1>备用</h1><script>const SPEAKER_NOTES = [];</script></template>';
+  writeFileSync(file, '<body><section class="slide">' + inert + '<h1>现场</h1></section></body>');
+  runInject(file);
+  const html = readFileSync(file, 'utf8');
+  assert.ok(html.includes(inert));
+  assert.ok(html.includes('data-title="现场"'));
+  const checked = spawnSync(process.execPath, [join(ROOT, 'validate-presenter-mode.mjs'), file],
+    { encoding: 'utf8' });
+  assert.match(checked.stdout, /1 页 \/ 1 条备注/);
 });

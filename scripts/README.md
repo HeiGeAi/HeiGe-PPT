@@ -58,7 +58,7 @@ node inject-presenter.mjs <deck.html> --dry-run  # 只看会改什么，不写�
 
 ## 它改什么
 
-1. 给每个 `<section class="slide">` 补 `data-slide-id` 和 `data-title`
+1. 给每个 `<section class="slide">` 补 `data-slide-id` 和 `data-title`。类名按完整单词匹配，属性支持单引号、双引号和无引号写法。注释、脚本、样式和模板内的示例不计入页数。
 2. 没有备注就插一份 `SPEAKER_NOTES` 骨架，条数与 id 跟页面一一对齐
 3. 把 `assets/presenter-layer.html` 贴到 `</body>` 前（已装则整段替换）
 4. deck 装了可编辑层时，把它「下载 HTML」的清理选择器补上本层三个 id

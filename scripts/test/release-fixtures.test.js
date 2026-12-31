@@ -43,3 +43,55 @@ test("tracked release decks convert to nonempty PPTX files with stable page coun
     fs.rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+test("mobile decks fit the visible screen and accept taps on both halves", async (t) => {
+  const { chromium } = require("playwright-core");
+  const { pathToFileURL } = require("node:url");
+  const { findBrowser } = require(CONVERTER);
+  const browser = await chromium.launch({ executablePath: findBrowser(chromium), headless: true });
+  try {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+    });
+    await context.route(/^https?:/, route => route.abort());
+    const directory = path.join(REPOSITORY, "examples");
+    const decks = fs.readdirSync(directory).filter(name => name.endsWith(".html"));
+    assert.ok(decks.length > 0);
+    for (const name of decks) {
+      await t.test(name, async () => {
+        const page = await context.newPage();
+        try {
+          await page.goto(pathToFileURL(path.join(directory, name)).href);
+          for (const [width, height] of [[390, 844], [320, 568], [844, 390], [320, 568]]) {
+            await page.setViewportSize({ width, height });
+            const stage = await page.evaluate(async () => {
+              await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+              const slide = document.querySelector(".slide.is-active").getBoundingClientRect();
+              const controls = [...document.querySelectorAll(".he-toolbar button, #he-presenter-btn")];
+              const clipped = controls.some(el => {
+                const r = el.getBoundingClientRect();
+                return r.left < -1 || r.right > document.documentElement.clientWidth + 1;
+              });
+              return { ...slide.toJSON(), clipped, scroll: document.documentElement.scrollWidth };
+            });
+            const scale = Math.min(width / 1280, height / 720);
+            assert.equal(stage.scroll, width, "deck must not widen the mobile viewport");
+            assert.equal(stage.clipped, false, "the toolbar must stay within the viewport");
+            assert.ok(Math.abs(stage.width - 1280 * scale) < 1, `slide width ${stage.width} at ${width}×${height}`);
+            assert.ok(Math.abs(stage.height - 720 * scale) < 1);
+            assert.ok(Math.abs((stage.left + stage.right) / 2 - width / 2) < 1);
+            assert.ok(Math.abs((stage.top + stage.bottom) / 2 - height / 2) < 1);
+          }
+          await page.touchscreen.tap(240, 284);
+          assert.equal(await page.locator("#pn").innerText(), "02");
+          await page.touchscreen.tap(80, 284);
+          assert.equal(await page.locator("#pn").innerText(), "01");
+        } finally {
+          await page.close();
+        }
+      });
+    }
+  } finally {
+    await browser.close();
+  }
+});
