@@ -770,7 +770,13 @@
   /* ============ /演讲者模式 ============ */
 
   /* ---------- 入口按钮：低调挂在右下角，让开现场演示层的工具栏 ---------- */
-  #he-presenter-btn{position:fixed;right:16px;bottom:16px;z-index:60;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:4px;background:rgba(16,18,22,.8);color:#e8eaee;font:600 12px/1 "Space Mono",ui-monospace,monospace;letter-spacing:.04em;cursor:pointer;opacity:.45;transition:opacity .18s,background .18s}
+  #he-presenter-btn{position:fixed;right:16px;bottom:16px;z-index:80;display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1px solid rgba(255,255,255,.2);border-radius:4px;background:rgba(16,18,22,.8);color:#e8eaee;font:600 12px/1 "Space Mono",ui-monospace,monospace;letter-spacing:.04em;cursor:pointer;opacity:.45;transition:opacity .18s,background .18s}
+  body:has(> .hud)>#he-presenter-btn{right:120px}
+  @media screen and (max-width:860px){
+    body:has(> .hud)>#he-presenter-btn{right:16px}
+    body:has(> #he-presenter-btn)>.hud{left:16px;right:auto}
+    body:has(> #he-presenter-btn)>.brandmark,body:has(> #he-presenter-btn)>.hint{display:none}
+  }
   #he-presenter-btn:hover,#he-presenter-btn:focus-visible{opacity:1;background:rgba(16,18,22,.96)}
   #he-presenter-btn .he-p-key{padding:.1em .34em;border:1px solid currentColor;border-radius:3px;font-size:10px;opacity:.85}
   @media print{#he-presenter-btn{display:none!important}}
@@ -1312,13 +1318,19 @@ if(!window.__hePresenter)window.__hePresenter=(()=>{
     }
   }
 
+  function openFromButton(event){
+    // The deck may also use the left and right halves of the window for navigation.
+    event.preventDefault();
+    event.stopPropagation();
+    enterPresenter(true);
+  }
   function ensureEntry(){
     if(mode!=='deck'||!total)return;
     if(document.getElementById('he-presenter-btn'))return;
     const trigger=document.createElement('button');
     trigger.id='he-presenter-btn';trigger.type='button';trigger.title='进入演讲者视图（Shift+P）';
     trigger.innerHTML='<span class="he-p-key">⇧P</span>演讲模式';
-    trigger.addEventListener('click',()=>enterPresenter(true));
+    trigger.addEventListener('click',openFromButton);
     document.body.appendChild(trigger);
   }
   function onSlideChange(nextIndex){
@@ -1353,7 +1365,7 @@ if(!window.__hePresenter)window.__hePresenter=(()=>{
   function initMode(){
     if(!total)return;
     deckHook=window.__heDeck||deckHook;
-    document.getElementById('he-presenter-btn')?.addEventListener('click',()=>enterPresenter(true));
+    document.getElementById('he-presenter-btn')?.addEventListener('click',openFromButton);
     hijackEvents();
     watchDeck();
     if(requestedMode==='audience')initAudience();

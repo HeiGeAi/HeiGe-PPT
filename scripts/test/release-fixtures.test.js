@@ -95,3 +95,34 @@ test("mobile decks fit the visible screen and accept taps on both halves", async
     await browser.close();
   }
 });
+
+test("opening presenter mode with the button keeps the current slide", async (t) => {
+  const { chromium } = require("playwright-core");
+  const { pathToFileURL } = require("node:url");
+  const { findBrowser } = require(CONVERTER);
+  const browser = await chromium.launch({ executablePath: findBrowser(chromium), headless: true });
+  try {
+    for (const name of ["darktech-keynote.html", "campus-talk.html"]) {
+      await t.test(name, async () => {
+        const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+        try {
+          await context.route(/^https?:/, route => route.abort());
+          const page = await context.newPage();
+          await page.goto(pathToFileURL(path.join(REPOSITORY, "examples", name)).href);
+          for (const expected of ["01", "02"]) {
+            await page.locator("#he-presenter-btn").click({ timeout: 5000 });
+            await page.locator("#he-p-exit").waitFor({ state: "visible", timeout: 5000 });
+            assert.equal(await page.locator("#pn").textContent(), expected);
+            await page.locator("#he-p-exit").click({ timeout: 5000 });
+            assert.equal(await page.locator("#pn").textContent(), expected);
+            if (expected === "01") await page.keyboard.press("ArrowRight");
+          }
+        } finally {
+          await context.close();
+        }
+      });
+    }
+  } finally {
+    await browser.close();
+  }
+});
